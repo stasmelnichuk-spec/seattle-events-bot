@@ -71,7 +71,7 @@ def main_menu(admin: bool) -> InlineKeyboardMarkup:
     rows = [
         [btn("📅 Today", "m:today"), btn("🌅 Tomorrow", "m:tomorrow")],
         [btn("🎉 This weekend", "m:weekend"), btn("🗓 Next 7 days", "m:week")],
-        [btn("🔍 Search", "m:search")],
+        [btn("📆 Pick a date", "m:pick"), btn("🔍 Search", "m:search")],
         [btn("📍 My areas", "m:zones"), btn("❤️ My interests", "m:interests")],
         [btn("⏰ Morning message", "m:digest"), btn("➕ Add an event", "m:add")],
     ]
@@ -177,6 +177,36 @@ async def send_events(chat_id: int, context, date_from: str, date_to: str, heade
                                        reply_markup=BACK if (last and with_menu_button) else None)
 
 
+# ------------------------------------------------------------ date picker
+
+PICK_DAYS = 14          # days shown per page
+PICK_MAX_AHEAD = 84     # how far ahead you can page (12 weeks)
+
+
+def date_picker(offset: int) -> InlineKeyboardMarkup:
+    start = today() + timedelta(days=offset)
+    days = [start + timedelta(days=i) for i in range(PICK_DAYS)]
+    rows, row = [], []
+    for d in days:
+        label = "Today" if d.date() == today().date() else d.strftime("%a %b %-d")
+        row.append(btn(label, f"p:{d.strftime('%Y-%m-%d')}"))
+        if len(row) == 3:
+            rows.append(row)
+            row = []
+    if row:
+        rows.append(row)
+    nav = []
+    if offset > 0:
+        nav.append(btn("◀️ Earlier", f"pk:{max(0, offset - PICK_DAYS)}"))
+    if offset + PICK_DAYS < PICK_MAX_AHEAD:
+        nav.append(btn("Later ▶️", f"pk:{offset + PICK_DAYS}"))
+    rows.append(nav + [btn("⬅️ Menu", "m:menu")] if nav else [btn("⬅️ Menu", "m:menu")])
+    return InlineKeyboardMarkup(rows)
+
+
+PICK_TEXT = "📆 <b>Pick a date</b>\n\nTap a day to see its events:"
+
+
 # ------------------------------------------------------ settings screens
 
 def zones_keyboard(u: dict) -> InlineKeyboardMarkup:
@@ -219,6 +249,11 @@ def _dates_cmd(kind: str):
         a, b, label = date_range(kind)
         await send_events(update.effective_chat.id, context, a, b, label)
     return handler
+
+
+@guard
+async def cmd_date(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(PICK_TEXT, parse_mode=ParseMode.HTML, reply_markup=date_picker(0))
 
 
 @guard
@@ -282,6 +317,8 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         elif key in ("today", "tomorrow", "weekend", "week"):
             a, b, label = date_range(key)
             await send_events(chat_id, context, a, b, label)
+        elif key == "pick":
+            await q.edit_message_text(PICK_TEXT, parse_mode=ParseMode.HTML, reply_markup=date_picker(0))
         elif key == "search":
             context.user_data["await_search"] = True
             await context.bot.send_message(chat_id, "🔍 Type a word to search for (like jazz, comedy, market):")
@@ -297,6 +334,19 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await q.edit_message_text(ADD_HELP, parse_mode=ParseMode.HTML, reply_markup=BACK)
         elif key in ("sources", "collect", "stats") and admin:
             await ADMIN_ACTIONS[key](chat_id, context)
+        return
+
+    if kind == "pk" and key.isdigit():
+        offset = min(int(key), PICK_MAX_AHEAD)
+        await q.edit_message_reply_markup(reply_markup=date_picker(offset))
+        return
+
+    if kind == "p":
+        try:
+            day = datetime.strptime(key, "%Y-%m-%d")
+        except ValueError:
+            return
+        await send_events(chat_id, context, key, key, day.strftime("%A, %B %-d"))
         return
 
     if kind in ("z", "c"):
@@ -463,6 +513,7 @@ async def post_init(app: Application):
         BotCommand("today", "Events today"),
         BotCommand("weekend", "This weekend"),
         BotCommand("week", "Next 7 days"),
+        BotCommand("date", "Pick a date"),
         BotCommand("search", "Search by word"),
     ])
 
@@ -476,7 +527,7 @@ def main():
     handlers = [("start", start), ("menu", start), ("help", start),
                 ("today", _dates_cmd("today")), ("tomorrow", _dates_cmd("tomorrow")),
                 ("weekend", _dates_cmd("weekend")), ("week", _dates_cmd("week")),
-                ("search", cmd_search), ("zones", zones), ("interests", interests), ("digest", cmd_digest),
+                ("date", cmd_date), ("search", cmd_search), ("zones", zones), ("interests", interests), ("digest", cmd_digest),
                 ("sources", _admin_cmd(admin_sources)), ("collect", _admin_cmd(admin_collect)),
                 ("stats", _admin_cmd(admin_stats)),
                 ("addsource", cmd_addsource), ("removesource", cmd_removesource)]
