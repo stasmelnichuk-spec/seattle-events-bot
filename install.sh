@@ -39,10 +39,9 @@ say "Copying the bot into $DEST"
 mkdir -p "$DEST/data" "$DEST/config"
 cp -r "$SRC/app" "$SRC/Dockerfile" "$SRC/requirements.txt" "$DEST/"
 rm -rf "$DEST/default-config" && cp -r "$SRC/config" "$DEST/default-config"
-# Keep your own edited source/zone lists if they already exist
-for f in sources.yaml zones.yaml; do
-    [ -f "$DEST/config/$f" ] || cp "$SRC/config/$f" "$DEST/config/$f"
-done
+# The source and zone lists come from this package, so updates take effect.
+# (Places you add with /addsource in Telegram are stored separately and are kept.)
+cp "$SRC/config/sources.yaml" "$SRC/config/zones.yaml" "$DEST/config/"
 cp "$TMP" "$DEST/settings.txt" && chmod 600 "$DEST/settings.txt"
 rm -f "$TMP"
 
