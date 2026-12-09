@@ -215,7 +215,10 @@ async def collect_recurring(src: dict) -> int:
     """Fixed schedule written in sources.yaml (e.g. Critical Mass, last Friday of the month). No web, no Claude."""
     zones = extract_zones()
     events = []
+    months = set(src.get("months") or [])
     for d in _recurring_dates(src["rule"], int(src.get("days_ahead", 60))):
+        if months and d.month not in months:
+            continue
         t = src.get("time", "")
         events.append(direct.make_event(
             title=src.get("title") or src["name"], start=f"{d.isoformat()}T{t}" if t else d.isoformat(),

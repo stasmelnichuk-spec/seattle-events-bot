@@ -126,6 +126,118 @@ sources:
     zone: downtown
     categories: [outdoors]
 
+  # ---- NEIGHBORHOOD ART WALKS: fixed monthly schedule, free (no web, no Claude) -----
+
+  - name: Pioneer Square First Thursday Art Walk
+    type: recurring
+    rule: first thursday
+    time: "17:00"
+    title: First Thursday Art Walk (Pioneer Square)
+    venue: "Occidental Square, 117 S Washington St, Seattle, 98104"
+    description: The oldest art walk in the US. Galleries open their doors, 5-9 pm. Free; free parking at the Frye Garage.
+    url: https://www.pioneersquare.org/experiences/first-thursday-art-walk
+    zone: downtown
+    zone_lock: true
+    categories: [art]
+
+  - name: Capitol Hill Art Walk
+    type: recurring
+    rule: second thursday
+    time: "17:00"
+    title: Capitol Hill Art Walk
+    venue: "Chophouse Row, 1424 11th Ave, Seattle, 98122"
+    description: Monthly art walk around Capitol Hill, 5-8 pm, with a pop-up artist market and DJs at Chophouse Row. Free.
+    url: https://www.chophouserow.com/events
+    zone: capitol_hill
+    zone_lock: true
+    categories: [art]
+
+  - name: Ballard ArtWalk
+    type: recurring
+    rule: second saturday
+    time: "18:00"
+    title: Ballard ArtWalk
+    venue: "Ballard Ave NW & NW Market St, Seattle, 98107"
+    description: Shops, galleries and studios along Ballard Ave and Market St show local artists, 6-9 pm. Free.
+    url: https://www.visitballard.com/
+    zone: ballard
+    zone_lock: true
+    categories: [art]
+
+  - name: Fremont First Friday Art Walk
+    type: recurring
+    rule: first friday
+    time: "18:00"
+    title: Fremont First Friday Art Walk
+    venue: "Fremont Ave N & N 35th St, Seattle, 98103"
+    description: Fremont shops and galleries show local art, 6-9 pm, rain or shine. Free.
+    url: http://www.fremontfirstfriday.com/
+    zone: fremont_wall
+    zone_lock: true
+    categories: [art]
+
+  - name: Wallingford Art Walk
+    type: recurring
+    rule: second wednesday
+    months: [5, 6, 7, 8, 9]
+    time: "18:00"
+    title: Wallingford Art Walk
+    venue: "Wallingford Center, 1815 N 45th St, Seattle, 98103"
+    description: Summer art walk along N 45th St (May-September), 6-9 pm. Free.
+    url: https://www.wallyhood.org/wallingford-events-calendar
+    zone: fremont_wall
+    zone_lock: true
+    categories: [art]
+
+  - name: Uptown Art Walk
+    type: recurring
+    rule: third thursday
+    time: "17:00"
+    title: Uptown Art Walk (Lower Queen Anne)
+    venue: "1st Ave N & Mercer St, Seattle, 98109"
+    description: Monthly art walk in Uptown / Lower Queen Anne, 5-8 pm. Free.
+    url: https://www.uptownartwalk.com/
+    zone: slu_queen_anne
+    zone_lock: true
+    categories: [art]
+
+  - name: Georgetown Art Attack
+    type: recurring
+    rule: second saturday
+    time: "12:00"
+    title: Georgetown Art Attack
+    venue: "Georgetown, 1225 S Angelo St, Seattle, 98108"
+    description: Georgetown's monthly art night (south of SoDo), noon-9 pm. Studios, makers and galleries. Free.
+    url: https://georgetownseattle.org/
+    zone: south
+    zone_lock: true
+    categories: [art]
+
+  # ---- NEIGHBORHOOD CALENDARS: free feeds (no Claude) ---------------------------------
+
+  - name: My Ballard (community calendar)
+    type: ical
+    url: https://myballard.com/events/?ical=1
+    zone: ballard
+
+  - name: Wallyhood (Wallingford calendar)
+    type: ical
+    url: https://calendar.google.com/calendar/ical/wallyhood.blog%40gmail.com/public/basic.ics
+    zone: fremont_wall
+
+  - name: Discover South Lake Union
+    type: ical
+    url: https://www.discoverslu.com/calendar/?ical=1
+    zone: slu_queen_anne
+
+  - name: Chophouse Row
+    type: squarespace
+    url: https://www.chophouserow.com/events
+    venue: "Chophouse Row, 1424 11th Ave, Seattle, 98122"
+    venue_name: Chophouse Row
+    zone: capitol_hill
+    zone_lock: true
+
   # ---- WEBSITES: Claude reads the events page, only when the page changes -----------
 
   - name: Frye Art Museum
@@ -141,6 +253,24 @@ sources:
   - name: Seattle Office of Arts & Culture
     type: webpage
     url: https://seattle.gov/arts/experience/events
+    zone: downtown
+
+  # Neighborhood venues (Claude reads the page only when it changes)
+  - name: Fremont Abbey Arts Center
+    type: webpage
+    url: https://fremontabbey.org/shortlist
+    zone: fremont_wall
+  - name: National Nordic Museum
+    type: webpage
+    url: https://nordicmuseum.org/calendar
+    zone: ballard
+  - name: Northwest Film Forum
+    type: webpage
+    url: https://nwfilmforum.org/calendar/
+    zone: capitol_hill
+  - name: Pioneer Square calendar
+    type: webpage
+    url: https://www.pioneersquare.org/calendar
     zone: downtown
 
   # ---- INSTAGRAM: read through Apify, then Claude reads each new post once ----------

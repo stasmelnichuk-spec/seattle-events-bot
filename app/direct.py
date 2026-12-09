@@ -40,14 +40,14 @@ CATEGORY_WORDS = {
     "nightlife": r"\bdj\b|dance party|club night|karaoke|\bdrag\b",
     "theater": r"theat(er|re)|\bplay\b|musical|ballet|opera|dance performance|choreograph",
     "comedy": r"comedy|comedian|stand-?up|improv",
-    "art": r"\bart\b|gallery|exhibit|exhibition|art walk|museum|painting|sculpture|craft",
+    "art": r"\bart\b|artwalk|art attack|gallery|exhibit|exhibition|art walk|museum|painting|sculpture|craft",
     "film": r"\bfilm|screening|movie|cinema|documentary",
     "books": r"\bauthor|\bbook|reading\b|poetry|poet|lecture|\btalk\b|panel|conversation with|seminar|library",
     "food": r"\bfood|tasting|wine|beer|brewery|cider|dinner|brunch|coffee|cooking",
     "markets": r"market|pop-?up|\bsale\b|bazaar|\bfair\b|swap|flea",
     "community": r"meetup|meet-?up|networking|volunteer|community|social|mixer|hackathon|club meeting",
     "family": r"\bkids?\b|family|children|storytime|story time|toddler|baby|babies|\bteens?\b|preschool",
-    "outdoors": r"\bride\b|\bbike|cycling|hike|hiking|\bwalk\b|\brun\b|garden|\bpark\b|nature|kayak|bird",
+    "outdoors": r"\bride\b|\bbike|cycling|hike|hiking|(?<!art )\bwalk\b|\brun\b|garden|\bpark\b|nature|kayak|bird",
     "classes": r"\bclass\b|workshop|lesson|training|course|how to|tutorial|study hall",
     "sports": r"\bgame\b|\bvs\.?\b|match|tournament|league|soccer|basketball|baseball|hockey",
     "festivals": r"festival|\bfest\b|celebration|parade",
@@ -153,7 +153,10 @@ def make_event(*, title: str, start: str, end: str = "", all_day: bool = False, 
         "address": address.strip()[:200] or None,
         "zone": src["zone"] if src.get("zone_lock") and src.get("zone") in zones
         else guess_zone(location, title, src.get("zone", "downtown"), zones),
-        "categories": guess_categories(title, description, clean_text(feed_categories), defaults),
+        # hand-written schedules (art walks, Critical Mass) say exactly what they are
+        "categories": [d for d in defaults if d in config.CATEGORIES][:3]
+        if src.get("type") == "recurring" and defaults
+        else guess_categories(title, description, clean_text(feed_categories), defaults),
         "price": guess_price(f"{title} {description}") or None,
         "url": (url or "").strip()[:300] or None,
         "summary": summary or None,
