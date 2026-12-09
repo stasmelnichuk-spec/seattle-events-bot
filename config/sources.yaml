@@ -225,11 +225,6 @@ sources:
     url: https://calendar.google.com/calendar/ical/wallyhood.blog%40gmail.com/public/basic.ics
     zone: fremont_wall
 
-  - name: Discover South Lake Union
-    type: ical
-    url: https://www.discoverslu.com/calendar/?ical=1
-    zone: slu_queen_anne
-
   - name: Chophouse Row
     type: squarespace
     url: https://www.chophouserow.com/events
@@ -268,6 +263,10 @@ sources:
     type: webpage
     url: https://nwfilmforum.org/calendar/
     zone: capitol_hill
+  - name: Discover South Lake Union
+    type: webpage
+    url: https://www.discoverslu.com/calendar/
+    zone: slu_queen_anne
   - name: Pioneer Square calendar
     type: webpage
     url: https://www.pioneersquare.org/calendar
