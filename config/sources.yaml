@@ -72,6 +72,21 @@ sources:
     categories: [books]
     days_ahead: 30
 
+  # Café / wine bar / event space, 500 E Pike St (Capitol Hill). Vinyl nights, salons, workshops (21+).
+  # No calendar feed: Claude reads the events page, only when the page changes.
+  - name: Open Form
+    type: webpage
+    url: https://openform.space/pages/events-workshops
+    zone: capitol_hill
+
+  # Natural wine bar, 1406 E Pike St (Capitol Hill). Posts DJ nights only on Instagram (@otherworld),
+  # so it needs an Apify account. Turn on with enabled: true once APIFY_TOKEN is in settings.
+  - name: Otherworld (Instagram)
+    type: instagram
+    url: https://www.instagram.com/otherworld/
+    zone: capitol_hill
+    enabled: false
+
   # EverOut's page is built with JavaScript, so it can't be read this way yet
   - name: EverOut Seattle (The Stranger)
     type: webpage
