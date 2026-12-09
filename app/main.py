@@ -159,6 +159,14 @@ def date_range(kind: str) -> tuple[str, str, str]:
 
 async def send_events(chat_id: int, context, date_from: str, date_to: str, header: str,
                       text: str | None = None, with_menu_button: bool = True):
+    if collectors.is_running():
+        await context.bot.send_message(chat_id, "🔄 I'm already checking for new events, one moment…")
+    elif collectors.any_due(config.REFRESH_AFTER_HOURS):
+        await context.bot.send_message(chat_id, "🔄 Checking for new events first, this takes about a minute…")
+        try:
+            log.info("on-demand check:\n%s", await collectors.collect_all(min_hours=config.REFRESH_AFTER_HOURS))
+        except Exception:  # noqa: BLE001
+            log.exception("on-demand check failed")
     u = db.get_user(chat_id)
     rows = db.query_events(date_from, date_to, u["zones"], u["interests"], text=text, limit=60)
     chunks = fmt_list(rows, header)
@@ -477,8 +485,9 @@ def main():
     app.add_handler(CallbackQueryHandler(on_button))
     app.add_handler(MessageHandler((filters.PHOTO | filters.TEXT) & ~filters.COMMAND, on_message))
 
-    # Every hour, check which sources are due (each type has its own interval)
-    app.job_queue.run_repeating(job_collect, interval=3600, first=30)
+    # Places are checked when you ask for events. Optional background checks:
+    if config.AUTO_COLLECT_HOURS > 0:
+        app.job_queue.run_repeating(job_collect, interval=config.AUTO_COLLECT_HOURS * 3600, first=30)
     app.job_queue.run_repeating(job_digest, interval=600, first=60)
 
     log.info("Bot started")

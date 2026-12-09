@@ -28,7 +28,7 @@ def all_sources() -> list[dict]:
     return config.load_yaml_sources() + db.db_sources()
 
 
-def _is_due(src: dict, force: bool) -> bool:
+def _is_due(src: dict, force: bool, min_hours: float = 0) -> bool:
     if force:
         return True
     last = db.source_last_run(src["id"])
@@ -40,7 +40,17 @@ def _is_due(src: dict, force: bool) -> bool:
         hours = config.APIFY_EVERY_HOURS
     else:
         hours = config.COLLECT_EVERY_HOURS
+    hours = max(hours, min_hours)
     return datetime.now(config.TZ) - last >= timedelta(hours=hours) - timedelta(minutes=10)
+
+
+def any_due(min_hours: float = 0) -> bool:
+    """True if at least one source hasn't been checked recently enough."""
+    return any(_is_due(s, False, min_hours) for s in all_sources())
+
+
+def is_running() -> bool:
+    return _lock.locked()
 
 
 async def _save(events: list[dict], source_name: str) -> int:
@@ -265,17 +275,17 @@ COLLECTORS = {
 _lock = asyncio.Lock()
 
 
-async def collect_all(force: bool = False) -> str:
-    """Run every source that is due. Returns a short report."""
+async def collect_all(force: bool = False, min_hours: float = 0) -> str:
+    """Check every source that is due. Returns a short report."""
     if _lock.locked():
-        return "A collection run is already in progress."
+        return "A check is already in progress."
     async with _lock:
-        return await _collect_all(force)
+        return await _collect_all(force, min_hours)
 
 
-async def _collect_all(force: bool) -> str:
+async def _collect_all(force: bool, min_hours: float = 0) -> str:
     report = []
-    sources = [s for s in all_sources() if _is_due(s, force)]
+    sources = [s for s in all_sources() if _is_due(s, force, min_hours)]
 
     for src in [s for s in sources if s["type"] in COLLECTORS]:
         try:

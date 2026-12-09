@@ -20,6 +20,10 @@ TICKETMASTER_KEY=
 
 CLAUDE_MODEL=claude-haiku-5-5
 COLLECT_EVERY_HOURS=4
+# Check places only when you ask, if older than this many hours
+REFRESH_AFTER_HOURS=12
+# Set to e.g. 4 to also check automatically in the background (0 = off)
+AUTO_COLLECT_HOURS=0
 APIFY_EVERY_HOURS=12
 FACEBOOK_EVENTS_EVERY_HOURS=48
 SOCIAL_POSTS_PER_ACCOUNT=4

@@ -40,6 +40,10 @@ SOCIAL_POSTS_PER_ACCOUNT = _env_int("SOCIAL_POSTS_PER_ACCOUNT", 4)
 TICKETMASTER_KEY = os.getenv("TICKETMASTER_KEY", "")
 
 COLLECT_EVERY_HOURS = _env_int("COLLECT_EVERY_HOURS", 4)
+# On-demand mode: when you ask for events, sources older than this are checked first
+REFRESH_AFTER_HOURS = _env_int("REFRESH_AFTER_HOURS", 12)
+# Automatic background checks every N hours; 0 = off (only check when you ask)
+AUTO_COLLECT_HOURS = _env_int("AUTO_COLLECT_HOURS", 0)
 APIFY_EVERY_HOURS = _env_int("APIFY_EVERY_HOURS", 12)
 FACEBOOK_EVENTS_EVERY_HOURS = _env_int("FACEBOOK_EVENTS_EVERY_HOURS", 48)
 DEFAULT_DIGEST_HOUR = _env_int("DEFAULT_DIGEST_HOUR", 8)
