@@ -1,0 +1,6 @@
+settings.txt
+.env
+data/
+__pycache__/
+*.pyc
+.dockerbuild

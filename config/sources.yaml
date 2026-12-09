@@ -1,0 +1,59 @@
+# Every place the bot watches. One entry per source.
+#
+#   type:  ical | squarespace | webpage | rss | ticketmaster | instagram | facebook_events | facebook_posts
+#   url:   feed / page / profile URL (not needed for ticketmaster)
+#   zone:  default zone from zones.yaml, used when the post doesn't say where
+#   name:  shown in the bot as the event's source
+#   enabled: false  -> skip it without deleting
+#
+# Tips for small venues:
+#   - Squarespace sites (images from squarespace-cdn.com): events page URL -> type: squarespace
+#   - WordPress "The Events Calendar": <site>/events/?ical=1           -> type: ical
+#   - No feed?  Use the events page URL with type: webpage (Claude reads it)
+#   - Only on Instagram/Facebook? Use instagram / facebook_events / facebook_posts
+#     (needs APIFY_TOKEN). facebook_posts catches events announced as normal posts.
+#
+# You can also add sources from Telegram: /addsource <type> <url> <zone> <name>
+
+sources:
+  - name: Seattle Jazz Fellowship
+    type: squarespace
+    url: https://seattlejazzfellowship.org/events
+    zone: downtown
+
+  - name: Everyday Rides (Seattle bike rides)
+    type: ical
+    url: https://everydayrides.com/cities/seattle-wa/calendar.ics
+    zone: downtown
+
+  # EverOut's page is built with JavaScript, so it can't be read this way yet
+  - name: EverOut Seattle (The Stranger)
+    type: webpage
+    url: https://everout.com/seattle/events/
+    zone: downtown
+    enabled: false
+
+  # Needs TICKETMASTER_KEY in .env, otherwise it just reports an error in /sources
+  - name: Ticketmaster Seattle
+    type: ticketmaster
+    zone: downtown
+    enabled: false
+
+  # Templates: replace with real places you like, then set enabled: true ------
+  - name: My favorite cafe (Instagram)
+    type: instagram
+    url: https://www.instagram.com/REPLACE_WITH_ACCOUNT/
+    zone: ballard
+    enabled: false
+
+  - name: Neighborhood theater (Facebook events)
+    type: facebook_events
+    url: https://www.facebook.com/REPLACE_WITH_PAGE/events
+    zone: capitol_hill
+    enabled: false
+
+  - name: Community group (Facebook posts)
+    type: facebook_posts
+    url: https://www.facebook.com/REPLACE_WITH_PAGE
+    zone: west_seattle
+    enabled: false

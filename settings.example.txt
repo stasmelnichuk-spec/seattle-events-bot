@@ -1,0 +1,27 @@
+# Seattle Events Bot settings
+# Replace each "paste-here" with your value. No spaces, no quotes.
+
+# 1. From @BotFather in Telegram (looks like 1234567890:AAH...)
+TELEGRAM_BOT_TOKEN=paste-here
+
+# 2. Your Telegram number ID from @userinfobot (only digits)
+ADMIN_ID=paste-here
+
+# 3. Your Claude API key from platform.claude.com (starts with sk-ant-)
+ANTHROPIC_API_KEY=paste-here
+
+# ---------- Optional: leave as they are for now ----------
+# Family or friends who may use the bot (their Telegram IDs, comma-separated)
+ALLOWED_USER_IDS=
+# Apify token, only if you later add Instagram / Facebook sources
+APIFY_TOKEN=
+# Ticketmaster key, only if you want big concerts and sports
+TICKETMASTER_KEY=
+
+CLAUDE_MODEL=claude-haiku-5-5
+COLLECT_EVERY_HOURS=4
+APIFY_EVERY_HOURS=12
+FACEBOOK_EVENTS_EVERY_HOURS=48
+SOCIAL_POSTS_PER_ACCOUNT=4
+DEFAULT_DIGEST_HOUR=8
+TZ=America/Los_Angeles

@@ -1,0 +1,18 @@
+# Zones you can pick in the bot. Claude assigns every event to one of these
+# keys based on the venue/address, so keep the descriptions specific.
+# Add, rename or remove freely; restart the container afterwards.
+zones:
+  downtown:        {name: "Downtown / Belltown / Pike Place", hint: "Downtown, Belltown, Pike Place Market, Pioneer Square, International District"}
+  capitol_hill:    {name: "Capitol Hill / First Hill", hint: "Capitol Hill, First Hill, Pike/Pine corridor"}
+  central:         {name: "Central District / Madison / Leschi", hint: "Central District, Madison Valley, Madison Park, Leschi, Montlake"}
+  slu_queen_anne:  {name: "South Lake Union / Queen Anne", hint: "South Lake Union, Eastlake, Queen Anne, Seattle Center, Uptown, Westlake"}
+  ballard:         {name: "Ballard / Crown Hill", hint: "Ballard, Crown Hill, Loyal Heights, Sunset Hill, Magnolia"}
+  fremont_wall:    {name: "Fremont / Wallingford / Phinney", hint: "Fremont, Wallingford, Phinney Ridge, Greenwood, Woodland Park"}
+  udistrict:       {name: "U District / Ravenna / Roosevelt", hint: "University District, Ravenna, Roosevelt, Green Lake, Wedgwood, Laurelhurst"}
+  north:           {name: "North Seattle / Northgate / Lake City", hint: "Northgate, Lake City, Maple Leaf, Bitter Lake, Shoreline"}
+  south:           {name: "Georgetown / SoDo / Beacon Hill", hint: "SoDo, Georgetown, Beacon Hill, South Park"}
+  rainier:         {name: "Columbia City / Rainier Valley", hint: "Columbia City, Hillman City, Rainier Beach, Mount Baker, Seward Park"}
+  west_seattle:    {name: "West Seattle / White Center", hint: "West Seattle, Alki, Admiral, Junction, Delridge, White Center"}
+  eastside:        {name: "Eastside (Bellevue / Kirkland / Redmond)", hint: "Bellevue, Kirkland, Redmond, Issaquah, Mercer Island, Bothell"}
+  south_king:      {name: "South King (Renton / Tukwila / Burien)", hint: "Renton, Tukwila, Burien, SeaTac, Kent"}
+  online:          {name: "Online / anywhere", hint: "Virtual or online events"}
