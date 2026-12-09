@@ -54,6 +54,38 @@ CATEGORY_WORDS = {
 }
 CATEGORY_RE = {k: re.compile(v, re.I) for k, v in CATEGORY_WORDS.items()}
 
+# Events nobody browsing for "something to do" wants: kids' programs, academic/admin items,
+# help desks, closed meetings. Matched against the title (and a few against the description).
+NOISE_TITLE = re.compile(
+    r"story ?time|toddler|\bbab(y|ies)\b|preschool|lapsit|tummy time|rhyme|sing-?along|play and learn|"
+    r"homework help|\bteen (zone|time)|kids? (club|craft)|"
+    r"seminar|colloquium|dissertation|defen[sc]e\b|thesis|qualifying exam|final exam|office hours|"
+    r"faculty|committee|board (meeting|of)|staff meeting|council meeting|town hall meeting|"
+    r"orientation|info(rmation)? session|webinar|training\b|certificat|"
+    r"\besl\b|english conversation|talk time|citizenship|tax (help|prep)|computer help|tech help|"
+    r"job (help|search)|resume|one-on-one|by appointment|"
+    r"\bclosed\b|cancel+ed|postponed|members only|private event|rental|"
+    r"deadline|registration (opens|closes|deadline)|last day|no classes|holiday closure|"
+    r"blood drive|food bank|support group",
+    re.I)
+MAX_EVENT_DAYS = 3  # longer than this = an ongoing exhibit or season, not an event
+
+
+def is_noise(ev: dict) -> bool:
+    title = ev.get("title") or ""
+    if NOISE_TITLE.search(title):
+        return True
+    start, end = (ev.get("start") or "")[:10], (ev.get("end") or "")[:10]
+    if start and end and len(end) == 10:
+        try:
+            from datetime import date
+            if (date.fromisoformat(end) - date.fromisoformat(start)).days > MAX_EVENT_DAYS:
+                return True
+        except ValueError:
+            pass
+    return False
+
+
 PRICE_RE = re.compile(r"\bfree\b|\$\s?\d+(?:\.\d\d)?(?:\s?[-–]\s?\$?\d+(?:\.\d\d)?)?", re.I)
 
 

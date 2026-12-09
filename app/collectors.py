@@ -59,7 +59,8 @@ def is_running() -> bool:
 
 async def _save(events: list[dict], source_name: str) -> int:
     today = datetime.now(config.TZ).strftime("%Y-%m-%d")
-    return sum(db.add_event(e, source_name) for e in events if e["start"][:10] >= today)
+    return sum(db.add_event(e, source_name) for e in events
+               if e["start"][:10] >= today and not direct.is_noise(e))
 
 
 async def _process(src: dict, key: str, text: str, image_urls: list[str] | None = None) -> int:
@@ -109,7 +110,8 @@ def _ical_categories(v) -> str:
 
 def _save_direct(events: list[dict | None], src: dict) -> int:
     today = datetime.now(config.TZ).strftime("%Y-%m-%d")
-    return sum(db.add_event(e, src["name"]) for e in events if e and e["start"][:10] >= today)
+    return sum(db.add_event(e, src["name"]) for e in events
+               if e and e["start"][:10] >= today and not direct.is_noise(e))
 
 
 async def collect_ical(src: dict) -> int:

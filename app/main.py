@@ -9,7 +9,7 @@ from telegram.constants import ParseMode
 from telegram.ext import (Application, CallbackQueryHandler, CommandHandler, ContextTypes,
                           MessageHandler, filters)
 
-from . import collectors, config, db
+from . import collectors, config, db, direct
 from .extract import ZONES, extract_events
 
 logging.basicConfig(format="%(asctime)s %(levelname)s %(name)s: %(message)s", level=logging.INFO)
@@ -118,23 +118,45 @@ def fmt_event(r) -> str:
 
 
 def fmt_list(rows, header: str) -> list[str]:
-    """Group by day and split into Telegram-sized messages."""
+    """Group by day; on each day local spots first, then big calendars (capped); split into Telegram-sized messages."""
     if not rows:
         return [f"<b>{html.escape(header)}</b>\n\nNothing found for your areas and interests. "
                 "Try 📍 My areas or ❤️ My interests in the menu."]
-    chunks, cur, last_day = [], f"<b>{html.escape(header)}</b>", None
+    big = config.big_source_names()
+    days: dict[str, list] = {}
     for r in rows:
-        day = r["start"][:10]
-        block = ""
-        if day != last_day:
-            block += f"\n\n<u>{datetime.fromisoformat(day).strftime('%A, %b %-d')}</u>"
-            last_day = day
-        block += "\n" + fmt_event(r)
-        if len(cur) + len(block) > 3800:
+        days.setdefault(r["start"][:10], []).append(r)
+
+    blocks = []
+    for day, items in days.items():
+        local = [r for r in items if r["source"] not in big]
+        large = [r for r in items if r["source"] in big]
+        lines = [f"<u>{datetime.fromisoformat(day).strftime('%A, %b %-d')}</u>"]
+        lines += [fmt_event(r) for r in local]
+        if large:
+            shown = large[:config.BIG_PER_DAY]
+            if local:
+                lines.append("<i>From big calendars:</i>")
+            lines += [fmt_event(r) for r in shown]
+            hidden = len(large) - len(shown)
+            if hidden > 0:
+                names = sorted({r["source"] for r in large[len(shown):]})
+                lines.append(f"   <i>+{hidden} more from {html.escape(', '.join(names))} — "
+                             "try 🔍 Search or narrow ❤️ My interests</i>")
+        blocks.append("\n".join(lines))
+
+    chunks, cur = [], f"<b>{html.escape(header)}</b>"
+    for block in blocks:
+        while len(block) > 3800:  # a single very long day: split by lines
+            cut = block.rfind("\n", 0, 3800)
+            piece, block = block[:cut], block[cut + 1:]
             chunks.append(cur)
-            cur = block.strip()
+            cur = piece
+        if len(cur) + len(block) + 2 > 3800:
+            chunks.append(cur)
+            cur = block
         else:
-            cur += block
+            cur += "\n\n" + block
     chunks.append(cur)
     return chunks
 
@@ -168,7 +190,7 @@ async def send_events(chat_id: int, context, date_from: str, date_to: str, heade
         except Exception:  # noqa: BLE001
             log.exception("on-demand check failed")
     u = db.get_user(chat_id)
-    rows = db.query_events(date_from, date_to, u["zones"], u["interests"], text=text, limit=60)
+    rows = db.query_events(date_from, date_to, u["zones"], u["interests"], text=text, limit=400)
     chunks = fmt_list(rows, header)
     for n, chunk in enumerate(chunks):
         last = n == len(chunks) - 1
@@ -530,6 +552,9 @@ def main():
     if not (config.TELEGRAM_BOT_TOKEN and config.ADMIN_ID and config.ANTHROPIC_API_KEY):
         raise SystemExit("Set TELEGRAM_BOT_TOKEN, ADMIN_ID and ANTHROPIC_API_KEY in the settings file")
     db.conn()
+    removed = db.purge(direct.is_noise)
+    if removed:
+        log.info("Removed %d stored events that the noise filter skips", removed)
     app = Application.builder().token(config.TELEGRAM_BOT_TOKEN).post_init(post_init).build()
 
     handlers = [("start", start), ("menu", start), ("help", start),

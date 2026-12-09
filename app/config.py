@@ -107,3 +107,11 @@ def load_yaml_sources() -> list[dict]:
         s.setdefault("name", s.get("url", s["type"]))
         out.append(s)
     return out
+
+
+BIG_PER_DAY = _env_int("BIG_PER_DAY", 5)  # max events per day shown from big calendars
+
+
+def big_source_names() -> set[str]:
+    """Names of sources marked big: true in sources.yaml (UW, Library, ...)."""
+    return {s["name"] for s in load_yaml_sources() if s.get("big")}

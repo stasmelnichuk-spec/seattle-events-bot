@@ -5,6 +5,7 @@
 #   zone:  default area from zones.yaml, used when the address doesn't say where
 #   categories: default event types if the title doesn't make it clear
 #   venue_name + zone_lock: true  -> for one-venue places: always that venue and area
+#   big: true  -> large calendar: shown after local spots, at most 5 per day in lists
 #   name:  shown in the bot as the event's source
 #   enabled: false  -> skip it without deleting
 #
@@ -44,6 +45,7 @@ sources:
 
   # Tech meetups, startup and science events around Seattle and the Eastside
   - name: GeekWire community calendar
+    big: true
     type: ical
     url: https://www.geekwire.com/calendar/?ical=1
     zone: downtown
@@ -58,6 +60,7 @@ sources:
 
   # All public UW Seattle campus events (lectures, concerts, exhibits)
   - name: University of Washington
+    big: true
     type: ical
     url: https://www.trumba.com/calendars/sea_campus.ics
     zone: udistrict
@@ -66,6 +69,7 @@ sources:
 
   # Every Seattle Public Library branch: author talks, classes, storytimes (all free)
   - name: Seattle Public Library
+    big: true
     type: ical
     url: https://www.trumba.com/calendars/kalendaro.ics
     zone: downtown
@@ -95,6 +99,7 @@ sources:
 
   # Needs TICKETMASTER_KEY in settings, otherwise it just reports an error
   - name: Ticketmaster Seattle
+    big: true
     type: ticketmaster
     zone: downtown
     enabled: false
@@ -103,6 +108,7 @@ sources:
 
   # "Jazz Around the Sound": community jazz calendar for the whole region (covers many jazz bars)
   - name: Earshot Jazz calendar
+    big: true
     type: ical
     url: https://www.earshot.org/events/?ical=1
     zone: downtown

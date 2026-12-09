@@ -141,6 +141,15 @@ def prune_old_events(days: int = 14) -> None:
     c.commit()
 
 
+def purge(is_noise) -> int:
+    """Delete stored events that a filter function marks as noise. Returns how many."""
+    c = conn()
+    ids = [r["id"] for r in c.execute("SELECT * FROM events") if is_noise(dict(r))]
+    c.executemany("DELETE FROM events WHERE id=?", [(i,) for i in ids])
+    c.commit()
+    return len(ids)
+
+
 def count_events() -> int:
     today = datetime.now(config.TZ).strftime("%Y-%m-%d")
     return conn().execute("SELECT COUNT(*) FROM events WHERE substr(start,1,10) >= ?", (today,)).fetchone()[0]
