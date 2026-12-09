@@ -99,15 +99,75 @@ sources:
     zone: downtown
     enabled: false
 
-  # Templates: replace with real places you like, then set enabled: true ------
-  - name: My favorite cafe (Instagram)
-    type: instagram
-    url: https://www.instagram.com/REPLACE_WITH_ACCOUNT/
-    zone: ballard
-    enabled: false
+  # ---- FREE: calendar feeds and fixed schedules (no Claude, no Apify) --------------
 
-  - name: Neighborhood theater (Facebook events)
-    type: facebook_events
-    url: https://www.facebook.com/REPLACE_WITH_PAGE/events
+  # "Jazz Around the Sound": community jazz calendar for the whole region (covers many jazz bars)
+  - name: Earshot Jazz calendar
+    type: ical
+    url: https://www.earshot.org/events/?ical=1
+    zone: downtown
+    categories: [music]
+
+  # Monthly ride, last Friday of every month, Westlake Park (route decided on the night)
+  - name: Critical Mass Seattle
+    type: recurring
+    rule: last friday
+    time: "18:30"
+    title: Critical Mass bike ride
+    venue: "Westlake Park, 401 Pine St, Seattle, 98101"
+    description: Monthly community bike ride. Meet at Westlake Park, route decided on the night. Free.
+    url: https://www.instagram.com/critical_mass_seattle/
+    zone: downtown
+    categories: [outdoors]
+
+  # ---- WEBSITES: Claude reads the events page, only when the page changes -----------
+
+  - name: Frye Art Museum
+    type: webpage
+    url: https://fryemuseum.org/calendar
     zone: capitol_hill
-    enabled: false
+
+  - name: KEXP (Gathering Space events)
+    type: webpage
+    url: https://www.kexp.org/events/kexp-events
+    zone: slu_queen_anne
+
+  - name: Seattle Office of Arts & Culture
+    type: webpage
+    url: https://seattle.gov/arts/experience/events
+    zone: downtown
+
+  # ---- INSTAGRAM: read through Apify, then Claude reads each new post once ----------
+  # (all checked together in one Apify run; zone = default area if the post doesn't say)
+
+  - {name: Shop Roma, type: instagram, url: "https://www.instagram.com/shoproma.co/", zone: downtown}
+  - {name: Good Weather Bicycle & Cafe, type: instagram, url: "https://www.instagram.com/goodweatherinseattle/", zone: capitol_hill}
+  - {name: Another Seattle, type: instagram, url: "https://www.instagram.com/another.seattle/", zone: downtown}
+  - {name: Werehouse Sessions, type: instagram, url: "https://www.instagram.com/werehouse_sessions/", zone: downtown}
+  - {name: Egyptian Theatre (wflm), type: instagram, url: "https://www.instagram.com/wflm.egyptian/", zone: capitol_hill}
+  - {name: Road Holes, type: instagram, url: "https://www.instagram.com/road.holes/", zone: downtown}
+  - {name: Space City Seattle, type: instagram, url: "https://www.instagram.com/space.city_seattle/", zone: downtown}
+  - {name: Seattle Film Commission, type: instagram, url: "https://www.instagram.com/seattlefilmcommission/", zone: downtown}
+  - {name: Daymade Seattle, type: instagram, url: "https://www.instagram.com/daymadeseattle/", zone: downtown}
+  - {name: Nudibranch Coffee, type: instagram, url: "https://www.instagram.com/nudibranchcoffee/", zone: capitol_hill}
+  - {name: Tanuki Coffee Roasters, type: instagram, url: "https://www.instagram.com/tanukicoffeeroasters/", zone: downtown}
+  - {name: Analog Coffee, type: instagram, url: "https://www.instagram.com/analogcoffeeseattle/", zone: capitol_hill}
+  - {name: Actualize AiR, type: instagram, url: "https://www.instagram.com/actualize.air/", zone: downtown}
+  - {name: Classified Cinema, type: instagram, url: "https://www.instagram.com/classifiedcinema/", zone: downtown}
+  - {name: Tomo, type: instagram, url: "https://www.instagram.com/tomo.seattle/", zone: west_seattle}
+  - {name: Underbelly, type: instagram, url: "https://www.instagram.com/underbelly/", zone: downtown}
+  - {name: Allecat Seattle, type: instagram, url: "https://www.instagram.com/allecat.seattle/", zone: downtown}
+  - {name: Seattle Restored, type: instagram, url: "https://www.instagram.com/seattlerestored/", zone: downtown}
+  - {name: Heavy Sounds Seattle, type: instagram, url: "https://www.instagram.com/heavy_sounds_seattle/", zone: downtown}
+  - {name: Coffee Outside Seattle, type: instagram, url: "https://www.instagram.com/coffeeoutsidesea/", zone: downtown}
+  - {name: Bar Bayonne, type: instagram, url: "https://www.instagram.com/barbayonneseattle/", zone: central}
+  - {name: Pocket Theory Jazz, type: instagram, url: "https://www.instagram.com/pocket_theory_jazz/", zone: downtown}
+  - {name: Public Vinyl Radio, type: instagram, url: "https://www.instagram.com/publicvinylradio/", zone: downtown}
+  - {name: Hometeam Gallery, type: instagram, url: "https://www.instagram.com/hometeam_gallery/", zone: downtown}
+  - {name: Absorb Records, type: instagram, url: "https://www.instagram.com/absorb.records/", zone: downtown}
+  - {name: House Party SEA, type: instagram, url: "https://www.instagram.com/housepartysea/", zone: downtown}
+
+  # News / city-guide accounts: mostly news posts, not events, so they'd cost tokens for little.
+  # Turn on with enabled: true if you want them anyway.
+  - {name: Seattle Times (Instagram), type: instagram, url: "https://www.instagram.com/seattletimes/", zone: downtown, enabled: false}
+  - {name: Secret Seattle (Instagram), type: instagram, url: "https://www.instagram.com/secretseattle/", zone: downtown, enabled: false}

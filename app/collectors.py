@@ -180,6 +180,48 @@ async def collect_webpage(src: dict) -> int:
     return await _process(src, _key(src["id"], text), f"Web page {src['url']}:\n{text}")
 
 
+WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4, "last": -1}
+
+
+def _recurring_dates(rule: str, days_ahead: int = 60) -> list:
+    """'every wednesday' or 'last friday' / 'first saturday' (monthly) -> upcoming dates."""
+    words = rule.lower().split()
+    if len(words) != 2 or words[1] not in WEEKDAYS:
+        raise RuntimeError(f"can't understand rule '{rule}' (use e.g. 'every wednesday' or 'last friday')")
+    which, wd = words[0], WEEKDAYS.index(words[1])
+    today = datetime.now(config.TZ).date()
+    out = []
+    for i in range(days_ahead + 1):
+        d = today + timedelta(days=i)
+        if d.weekday() != wd:
+            continue
+        if which == "every":
+            out.append(d)
+        elif which in ORDINALS:
+            n = ORDINALS[which]
+            if n > 0 and (d.day - 1) // 7 + 1 == n:
+                out.append(d)
+            elif n == -1 and (d + timedelta(days=7)).month != d.month:
+                out.append(d)
+        else:
+            raise RuntimeError(f"can't understand rule '{rule}'")
+    return out
+
+
+async def collect_recurring(src: dict) -> int:
+    """Fixed schedule written in sources.yaml (e.g. Critical Mass, last Friday of the month). No web, no Claude."""
+    zones = extract_zones()
+    events = []
+    for d in _recurring_dates(src["rule"], int(src.get("days_ahead", 60))):
+        t = src.get("time", "")
+        events.append(direct.make_event(
+            title=src.get("title") or src["name"], start=f"{d.isoformat()}T{t}" if t else d.isoformat(),
+            all_day=not t, location=src.get("venue", ""), url=src.get("url", ""),
+            description=src.get("description", ""), src=src, zones=zones))
+    return _save_direct(events, src)
+
+
 async def collect_rss(src: dict) -> int:
     r = await _get(src["url"])
     feed = feedparser.parse(r.content)
@@ -298,8 +340,12 @@ async def collect_social(src_list: list[dict], kind: str) -> dict[str, int]:
     results = {s["id"]: 0 for s in src_list}
     handles = {_handle(u): s for u, s in by_url.items()}
     for item in items:
-        blob = json.dumps(item, default=str).lower()
-        src = next((s for h, s in handles.items() if h and h in blob), src_list[0])
+        owner = str(item.get("ownerUsername") or item.get("username") or "").lower()
+        if owner in handles:
+            src = handles[owner]
+        else:  # fall back to finding the handle anywhere in the item
+            blob = json.dumps(item, default=str).lower()
+            src = next((s for h, s in handles.items() if h and h in blob), src_list[0])
         images = _first_image(item) if kind != "facebook_events" else []
         try:
             results[src["id"]] += await _process(src, _key(kind, _item_id(item)),
@@ -311,6 +357,7 @@ async def collect_social(src_list: list[dict], kind: str) -> dict[str, int]:
 
 COLLECTORS = {
     "ical": collect_ical,
+    "recurring": collect_recurring,
     "squarespace": collect_squarespace,
     "webpage": collect_webpage,
     "rss": collect_rss,
@@ -322,7 +369,7 @@ _lock = asyncio.Lock()
 
 def is_free(src: dict) -> bool:
     """Sources read without Claude (no tokens)."""
-    return src["type"] in ("ical", "squarespace") and not src.get("use_claude")
+    return src["type"] in ("ical", "squarespace", "recurring") and not src.get("use_claude")
 
 
 async def collect_all(force: bool = False, min_hours: float = 0, only_free: bool = False) -> str:

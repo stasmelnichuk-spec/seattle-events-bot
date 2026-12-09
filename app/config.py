@@ -50,7 +50,7 @@ APIFY_EVERY_HOURS = _env_int("APIFY_EVERY_HOURS", 12)
 FACEBOOK_EVENTS_EVERY_HOURS = _env_int("FACEBOOK_EVENTS_EVERY_HOURS", 48)
 DEFAULT_DIGEST_HOUR = _env_int("DEFAULT_DIGEST_HOUR", 8)
 
-SOURCE_TYPES = ["ical", "squarespace", "webpage", "rss", "ticketmaster",
+SOURCE_TYPES = ["ical", "squarespace", "recurring", "webpage", "rss", "ticketmaster",
                 "instagram", "facebook_events", "facebook_posts"]
 APIFY_TYPES = {"instagram", "facebook_events", "facebook_posts"}
 
