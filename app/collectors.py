@@ -12,8 +12,12 @@ import icalendar
 import recurring_ical_events
 from bs4 import BeautifulSoup
 
-from . import config, db
-from .extract import extract_events
+from . import config, db, direct
+from .extract import ZONES as _ZONES, extract_events
+
+
+def extract_zones() -> dict:
+    return _ZONES
 
 log = logging.getLogger(__name__)
 
@@ -85,21 +89,56 @@ async def _in_batches(src: dict, lines: list[str], header: str, size: int = 25) 
 
 # -------------------------------------------------------------- per type
 
+def _local_iso(dt) -> tuple[str, bool]:
+    """iCal DTSTART/DTEND value -> ('YYYY-MM-DDTHH:MM' or 'YYYY-MM-DD', all_day)."""
+    if isinstance(dt, datetime):
+        if dt.tzinfo:
+            dt = dt.astimezone(config.TZ)
+        return dt.strftime("%Y-%m-%dT%H:%M"), False
+    return dt.strftime("%Y-%m-%d"), True
+
+
+def _ical_categories(v) -> str:
+    if v is None:
+        return ""
+    out = []
+    for c in (v if isinstance(v, list) else [v]):
+        out += [str(x) for x in getattr(c, "cats", [c])]
+    return ",".join(out)
+
+
+def _save_direct(events: list[dict | None], src: dict) -> int:
+    today = datetime.now(config.TZ).strftime("%Y-%m-%d")
+    return sum(db.add_event(e, src["name"]) for e in events if e and e["start"][:10] >= today)
+
+
 async def collect_ical(src: dict) -> int:
     r = await _get(src["url"])
     cal = icalendar.Calendar.from_ical(r.content)
     now = datetime.now(config.TZ)
-    occurrences = recurring_ical_events.of(cal).between(now - timedelta(hours=6), now + timedelta(days=60))
-    lines = []
+    days = int(src.get("days_ahead", 60))
+    occurrences = recurring_ical_events.of(cal).between(now - timedelta(hours=6), now + timedelta(days=days))
+
+    if src.get("use_claude"):  # optional: let Claude read the feed instead
+        lines = []
+        for ev in occurrences:
+            start, _ = _local_iso(ev.get("DTSTART").dt)
+            lines.append(f"- {ev.get('SUMMARY', '')} | start: {start} | location: {ev.get('LOCATION', '')} | "
+                         f"url: {ev.get('URL', '')} | {str(ev.get('DESCRIPTION', ''))[:400]}")
+        return await _in_batches(src, lines, "Calendar feed entries")
+
+    zones = extract_zones()
+    events = []
     for ev in occurrences:
-        start = ev.get("DTSTART").dt
-        if isinstance(start, datetime) and start.tzinfo:
-            start = start.astimezone(config.TZ)
-        lines.append(
-            f"- {ev.get('SUMMARY', '')} | start: {start} | location: {ev.get('LOCATION', '')} | "
-            f"url: {ev.get('URL', '')} | {str(ev.get('DESCRIPTION', ''))[:400]}"
-        )
-    return await _in_batches(src, lines, "Calendar feed entries")
+        start, all_day = _local_iso(ev.get("DTSTART").dt)
+        end = _local_iso(ev.get("DTEND").dt)[0] if ev.get("DTEND") else ""
+        cats = _ical_categories(ev.get("CATEGORIES"))
+        events.append(direct.make_event(
+            title=str(ev.get("SUMMARY", "")), start=start, end=end, all_day=all_day,
+            location=str(ev.get("LOCATION", "")), url=str(ev.get("URL", "")),
+            description=str(ev.get("DESCRIPTION", "")), feed_categories=cats or "",
+            src=src, zones=zones))
+    return _save_direct(events, src)
 
 
 async def collect_squarespace(src: dict) -> int:
@@ -110,16 +149,22 @@ async def collect_squarespace(src: dict) -> int:
     items = data.get("upcoming") or data.get("items") or []
     parsed = urlparse(url)
     base = f"{parsed.scheme}://{parsed.netloc}"
-    lines = []
+    zones = extract_zones()
+    events = []
     for it in items:
-        start = datetime.fromtimestamp(it["startDate"] / 1000, config.TZ) if it.get("startDate") else ""
-        end = datetime.fromtimestamp(it["endDate"] / 1000, config.TZ) if it.get("endDate") else ""
+        if not it.get("startDate"):
+            continue
+        start = datetime.fromtimestamp(it["startDate"] / 1000, config.TZ)
+        end = datetime.fromtimestamp(it["endDate"] / 1000, config.TZ) if it.get("endDate") else None
         loc = it.get("location") or {}
         place = ", ".join(x for x in [loc.get("addressTitle"), loc.get("addressLine1"), loc.get("addressLine2")] if x)
-        excerpt = BeautifulSoup(it.get("excerpt") or "", "html.parser").get_text(" ")[:300]
-        lines.append(f"- {it.get('title')} | start: {start} | end: {end} | location: {place} | "
-                     f"url: {base}{it.get('fullUrl', '')} | {excerpt}")
-    return await _in_batches(src, lines, "Squarespace event listings")
+        events.append(direct.make_event(
+            title=it.get("title", ""), start=start.strftime("%Y-%m-%dT%H:%M"),
+            end=end.strftime("%Y-%m-%dT%H:%M") if end else "",
+            location=place or src.get("venue", ""), url=f"{base}{it.get('fullUrl', '')}",
+            description=it.get("excerpt") or "", feed_categories=",".join(it.get("categories") or []),
+            src=src, zones=zones))
+    return _save_direct(events, src)
 
 
 async def collect_webpage(src: dict) -> int:
@@ -275,17 +320,22 @@ COLLECTORS = {
 _lock = asyncio.Lock()
 
 
-async def collect_all(force: bool = False, min_hours: float = 0) -> str:
+def is_free(src: dict) -> bool:
+    """Sources read without Claude (no tokens)."""
+    return src["type"] in ("ical", "squarespace") and not src.get("use_claude")
+
+
+async def collect_all(force: bool = False, min_hours: float = 0, only_free: bool = False) -> str:
     """Check every source that is due. Returns a short report."""
     if _lock.locked():
         return "A check is already in progress."
     async with _lock:
-        return await _collect_all(force, min_hours)
+        return await _collect_all(force, min_hours, only_free)
 
 
-async def _collect_all(force: bool, min_hours: float = 0) -> str:
+async def _collect_all(force: bool, min_hours: float = 0, only_free: bool = False) -> str:
     report = []
-    sources = [s for s in all_sources() if _is_due(s, force, min_hours)]
+    sources = [s for s in all_sources() if _is_due(s, force, min_hours) and (is_free(s) or not only_free)]
 
     for src in [s for s in sources if s["type"] in COLLECTORS]:
         try:

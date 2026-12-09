@@ -2,35 +2,75 @@
 #
 #   type:  ical | squarespace | webpage | rss | ticketmaster | instagram | facebook_events | facebook_posts
 #   url:   feed / page / profile URL (not needed for ticketmaster)
-#   zone:  default zone from zones.yaml, used when the post doesn't say where
+#   zone:  default area from zones.yaml, used when the address doesn't say where
+#   categories: default event types if the title doesn't make it clear
+#   venue_name + zone_lock: true  -> for one-venue places: always that venue and area
 #   name:  shown in the bot as the event's source
 #   enabled: false  -> skip it without deleting
+#
+# ical and squarespace sources are read WITHOUT Claude (free). webpage, rss and
+# Instagram/Facebook sources use Claude to read them.
 #
 # Tips for small venues:
 #   - Squarespace sites (images from squarespace-cdn.com): events page URL -> type: squarespace
 #   - WordPress "The Events Calendar": <site>/events/?ical=1           -> type: ical
+#   - Trumba calendars (UW, Seattle Public Library): trumba.com/calendars/<name>.ics
 #   - No feed?  Use the events page URL with type: webpage (Claude reads it)
-#   - Only on Instagram/Facebook? Use instagram / facebook_events / facebook_posts
-#     (needs APIFY_TOKEN). facebook_posts catches events announced as normal posts.
-#
-# You can also add sources from Telegram: /addsource <type> <url> <zone> <name>
 
 sources:
   - name: Seattle Jazz Fellowship
     type: squarespace
     url: https://seattlejazzfellowship.org/events
+    venue: "Seattle Jazz Fellowship, 103 S Main St, Seattle, 98104"
+    venue_name: Seattle Jazz Fellowship
     zone: downtown
+    zone_lock: true
+    categories: [music]
 
   - name: Everyday Rides (Seattle bike rides)
     type: ical
     url: https://everydayrides.com/cities/seattle-wa/calendar.ics
     zone: downtown
+    categories: [outdoors]
 
   # Talks, concerts and community events at 1119 8th Ave (First Hill)
   - name: Town Hall Seattle
     type: ical
     url: https://townhallseattle.org/events/?ical=1
+    venue_name: Town Hall Seattle
     zone: capitol_hill
+    zone_lock: true
+    categories: [books]
+
+  # Tech meetups, startup and science events around Seattle and the Eastside
+  - name: GeekWire community calendar
+    type: ical
+    url: https://www.geekwire.com/calendar/?ical=1
+    zone: downtown
+    categories: [community]
+
+  # Indie game developer meetups, showcases and workshops
+  - name: Seattle Indies
+    type: ical
+    url: https://www.seattleindies.org/calendar/?ical=1
+    zone: downtown
+    categories: [community]
+
+  # All public UW Seattle campus events (lectures, concerts, exhibits)
+  - name: University of Washington
+    type: ical
+    url: https://www.trumba.com/calendars/sea_campus.ics
+    zone: udistrict
+    categories: [books]
+    days_ahead: 30
+
+  # Every Seattle Public Library branch: author talks, classes, storytimes (all free)
+  - name: Seattle Public Library
+    type: ical
+    url: https://www.trumba.com/calendars/kalendaro.ics
+    zone: downtown
+    categories: [books]
+    days_ahead: 30
 
   # EverOut's page is built with JavaScript, so it can't be read this way yet
   - name: EverOut Seattle (The Stranger)
@@ -39,7 +79,7 @@ sources:
     zone: downtown
     enabled: false
 
-  # Needs TICKETMASTER_KEY in .env, otherwise it just reports an error in /sources
+  # Needs TICKETMASTER_KEY in settings, otherwise it just reports an error
   - name: Ticketmaster Seattle
     type: ticketmaster
     zone: downtown
@@ -56,10 +96,4 @@ sources:
     type: facebook_events
     url: https://www.facebook.com/REPLACE_WITH_PAGE/events
     zone: capitol_hill
-    enabled: false
-
-  - name: Community group (Facebook posts)
-    type: facebook_posts
-    url: https://www.facebook.com/REPLACE_WITH_PAGE
-    zone: west_seattle
     enabled: false

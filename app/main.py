@@ -483,6 +483,14 @@ async def job_collect(context: ContextTypes.DEFAULT_TYPE):
         log.exception("collect run failed")
 
 
+async def job_free_refresh(context: ContextTypes.DEFAULT_TYPE):
+    """Refresh free sources (calendar feeds) in the background. Uses no Claude tokens."""
+    try:
+        log.info("free refresh:\n%s", await collectors.collect_all(min_hours=config.FREE_REFRESH_HOURS, only_free=True))
+    except Exception:  # noqa: BLE001
+        log.exception("free refresh failed")
+
+
 async def job_digest(context: ContextTypes.DEFAULT_TYPE):
     now = today()
     d = now.strftime("%Y-%m-%d")
@@ -539,6 +547,8 @@ def main():
     # Places are checked when you ask for events. Optional background checks:
     if config.AUTO_COLLECT_HOURS > 0:
         app.job_queue.run_repeating(job_collect, interval=config.AUTO_COLLECT_HOURS * 3600, first=30)
+    if config.FREE_REFRESH_HOURS > 0:
+        app.job_queue.run_repeating(job_free_refresh, interval=3600, first=20)
     app.job_queue.run_repeating(job_digest, interval=600, first=60)
 
     log.info("Bot started")
