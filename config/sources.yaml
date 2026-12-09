@@ -26,6 +26,12 @@ sources:
     url: https://everydayrides.com/cities/seattle-wa/calendar.ics
     zone: downtown
 
+  # Talks, concerts and community events at 1119 8th Ave (First Hill)
+  - name: Town Hall Seattle
+    type: ical
+    url: https://townhallseattle.org/events/?ical=1
+    zone: capitol_hill
+
   # EverOut's page is built with JavaScript, so it can't be read this way yet
   - name: EverOut Seattle (The Stranger)
     type: webpage
