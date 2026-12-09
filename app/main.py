@@ -442,6 +442,14 @@ async def job_digest(context: ContextTypes.DEFAULT_TYPE):
 
 
 async def post_init(app: Application):
+    me = await app.bot.get_me()
+    log.info("Connected to Telegram as @%s (%s)", me.username, me.first_name)
+    try:
+        await app.bot.send_message(config.ADMIN_ID, "✅ I'm online! Tap /start to open the menu.")
+        log.info("Sent 'I'm online' message to owner %s", config.ADMIN_ID)
+    except Exception as e:  # noqa: BLE001
+        log.warning("Could not message owner %s: %s (check ADMIN_ID, and press Start in the bot chat once)",
+                    config.ADMIN_ID, e)
     await app.bot.set_my_commands([
         BotCommand("menu", "Open the menu"),
         BotCommand("today", "Events today"),
