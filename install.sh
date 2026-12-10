@@ -68,6 +68,11 @@ docker run -d --name "$NAME" --restart unless-stopped \
     -v "$DEST/data:/data" -v "$DEST/config:/config" \
     "$NAME" > /dev/null
 
+# Watchdog: Unraid checks the bot every 5 minutes and messages you only if it goes offline.
+cp "$SRC/watchdog.sh" "$DEST/watchdog.sh"
+echo "*/5 * * * * bash $DEST/watchdog.sh > /dev/null 2>&1" > /boot/config/plugins/dynamix/seattle-events-bot-watchdog.cron
+update_cron 2>/dev/null || true
+
 # Your keys are now stored safely in appdata; remove the copy from the shared folder.
 if [ "$SETTINGS" = "$SRC/settings.txt" ]; then
     rm -f "$SRC/settings.txt"
@@ -81,7 +86,6 @@ echo
 if docker logs "$NAME" 2>&1 | grep -q "Bot started"; then
     echo "=========================================================="
     echo "  DONE! Open Telegram, find your bot, and send /start"
-    echo "  Then send /collect to fetch events for the first time."
     echo "=========================================================="
 else
     echo "The bot did not say 'Bot started'. Copy the lines above and send them to Claude."

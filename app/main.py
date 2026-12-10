@@ -1,4 +1,4 @@
-"""Telegram bot: a button menu to browse Seattle events, pick areas and interests, get a daily digest."""
+"""Telegram bot: a button menu to browse Seattle events and pick areas and interests. Sends only when asked."""
 import html
 import logging
 from datetime import datetime, timedelta
@@ -73,7 +73,7 @@ def main_menu(admin: bool) -> InlineKeyboardMarkup:
         [btn("🎉 This weekend", "m:weekend"), btn("🗓 Next 7 days", "m:week")],
         [btn("📆 Pick a date", "m:pick"), btn("🔍 Search", "m:search")],
         [btn("📍 My areas", "m:zones"), btn("❤️ My interests", "m:interests")],
-        [btn("⏰ Morning message", "m:digest"), btn("➕ Add an event", "m:add")],
+        [btn("➕ Add an event", "m:add")],
     ]
     if admin:
         rows.append([btn("🛠 Sources", "m:sources"), btn("🔄 Check now", "m:collect"),
@@ -513,31 +513,17 @@ async def job_free_refresh(context: ContextTypes.DEFAULT_TYPE):
         log.exception("free refresh failed")
 
 
-async def job_digest(context: ContextTypes.DEFAULT_TYPE):
-    now = today()
-    d = now.strftime("%Y-%m-%d")
-    for u in db.all_users():
-        if not u["digest_on"] or u.get("last_digest") == d or now.hour != (u["digest_hour"] or 8):
-            continue
-        if u["chat_id"] not in config.ALLOWED_USER_IDS:
-            continue
-        try:
-            await send_events(u["chat_id"], context, d, d, f"☀️ Good morning! Today in Seattle ({now:%a %b %-d})")
-            u["last_digest"] = d
-            db.save_user(u)
-        except Exception:  # noqa: BLE001
-            log.exception("digest failed for %s", u["chat_id"])
+async def job_heartbeat(context: ContextTypes.DEFAULT_TYPE):
+    """Touch a file every minute. The Unraid watchdog reads it to tell you if the bot goes offline."""
+    try:
+        (config.DATA_DIR / "heartbeat").write_text(today().isoformat())
+    except Exception:  # noqa: BLE001
+        log.exception("heartbeat failed")
 
 
 async def post_init(app: Application):
     me = await app.bot.get_me()
     log.info("Connected to Telegram as @%s (%s)", me.username, me.first_name)
-    try:
-        await app.bot.send_message(config.ADMIN_ID, "✅ I'm online! Tap /start to open the menu.")
-        log.info("Sent 'I'm online' message to owner %s", config.ADMIN_ID)
-    except Exception as e:  # noqa: BLE001
-        log.warning("Could not message owner %s: %s (check ADMIN_ID, and press Start in the bot chat once)",
-                    config.ADMIN_ID, e)
     await app.bot.set_my_commands([
         BotCommand("menu", "Open the menu"),
         BotCommand("today", "Events today"),
@@ -560,7 +546,7 @@ def main():
     handlers = [("start", start), ("menu", start), ("help", start),
                 ("today", _dates_cmd("today")), ("tomorrow", _dates_cmd("tomorrow")),
                 ("weekend", _dates_cmd("weekend")), ("week", _dates_cmd("week")),
-                ("date", cmd_date), ("search", cmd_search), ("zones", zones), ("interests", interests), ("digest", cmd_digest),
+                ("date", cmd_date), ("search", cmd_search), ("zones", zones), ("interests", interests),
                 ("sources", _admin_cmd(admin_sources)), ("collect", _admin_cmd(admin_collect)),
                 ("stats", _admin_cmd(admin_stats)),
                 ("addsource", cmd_addsource), ("removesource", cmd_removesource)]
@@ -574,7 +560,8 @@ def main():
         app.job_queue.run_repeating(job_collect, interval=config.AUTO_COLLECT_HOURS * 3600, first=30)
     if config.FREE_REFRESH_HOURS > 0:
         app.job_queue.run_repeating(job_free_refresh, interval=3600, first=20)
-    app.job_queue.run_repeating(job_digest, interval=600, first=60)
+    # No daily message: the bot only sends events when you ask.
+    app.job_queue.run_repeating(job_heartbeat, interval=60, first=5)
 
     log.info("Bot started")
     app.run_polling(allowed_updates=Update.ALL_TYPES)
